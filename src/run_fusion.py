@@ -47,8 +47,8 @@ from sklearn.preprocessing import StandardScaler
 # ---------------------------------------------------------------------------
 # Settings — only the first two lines need editing
 # ---------------------------------------------------------------------------
-CNN_RUN_DIR = Path("results/2026-10-29_0124_M-EfficientNetB2_Tune_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained image model
-MLP_RUN_DIR = Path("results/2026-10-23_0038_M-ComplexMLP_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained metadata model
+CNN_RUN_DIR = Path("results/RunsOnFinalSettings/2026-11-14_1906_M-EfficientViT_b2_Tune_binary_S-size-25134_E-50")   # folder (or .pt file) of the trained image model
+MLP_RUN_DIR = Path("results/RunsOnFinalSettings/2026-11-07_2126_M-ComplexMLP_binary_S-size-25134_E-50")   # folder (or .pt file) of the trained metadata model
 
 TRAIN_METADATA_CSV = "../data/processed/train_metadata.csv"
 VAL_METADATA_CSV = "../data/processed/val_metadata.csv"

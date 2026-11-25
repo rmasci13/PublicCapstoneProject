@@ -39,16 +39,13 @@ def generate_report(model, val_loader, class_names):
             all_preds.extend(preds)
             all_labels.extend(labels.numpy())
 
-    # Pick display order based on how many classes we actually have —
-    # this is what makes the function work unchanged for either mode.
+    # Set correct display order
     if len(class_names) == 2:
         ordered_names = BINARY_ORDER
     else:
         ordered_names = [c for c in RISK_GROUPED_ORDER if c in class_names]
 
     # Map each display-order class name back to its actual integer label
-    # (class_names is in encoding order, e.g. LABEL_COLS or BINARY_CLASSES
-    # from config.py)
     ordered_labels = [class_names.index(name) for name in ordered_names]
 
     print(f"\nConfusion matrix (rows=true, cols=predicted) — {ordered_names[0]} first:")
@@ -71,10 +68,7 @@ def generate_report(model, val_loader, class_names):
         zero_division=0,
     ))
 
-    # F2 score — weights recall twice as heavily as precision, matching this
-    # project's priority of minimizing missed malignant cases over
-    # minimizing false alarms. Computed per-class and added into
-    # report_dict so it's saved alongside precision/recall/F1 in the CSV.
+    # F2 score — weights recall twice as heavily as precision
     f2_per_class = fbeta_score(all_labels, all_preds, labels=ordered_labels, beta=2, average=None, zero_division=0)
     f2_macro = fbeta_score(all_labels, all_preds, labels=ordered_labels, beta=2, average="macro", zero_division=0)
 
@@ -151,11 +145,6 @@ def plot_loss_curve(history, run_name, save_path=None):
 
 
 def save_run(model, run_name, config_dict, history, report_results, results_root="results"):
-    """Saves everything about a run to results/<run_name>/ so it can be
-    compared against other runs later. run_name should be descriptive,
-    e.g. 'baseline_20ep_lr1e-3'."""
-    # Windows forbids : \ / * ? " < > | in file/folder names — strip or
-    # replace them so any run_name string is safe to use as a folder name.
     safe_name = re.sub(r'[:\\/*?"<>|]', "-", run_name)
 
     timestamp = datetime.now().strftime("%Y-%m-%d_%H%M")

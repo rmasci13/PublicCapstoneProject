@@ -23,20 +23,6 @@ BOOST_MAP = {
 
 
 class MelanomaAwareFocalLoss(nn.Module):
-  """Binary focal loss with per-diagnosis boost multipliers.
-
-  Per-sample loss = alpha_t * (1 - p_t)^gamma * BCE * boost[diagnosis]
-
-  Args:
-    alpha: Weight on the malignant class (1 - alpha on benign). 0.5 is
-      neutral, so the boosts are the only class steering.
-    gamma: Focal exponent. Lower to 1.0 if training is slow or unstable.
-    reduction: "mean", "sum", or "none".
-    boost_map: Dict of diagnosis name -> multiplier. Defaults to BOOST_MAP.
-    class_names: Optional list mapping integer diagnosis indices to names.
-      Required only if you pass diagnosis_labels as an integer tensor.
-  """
-
   def __init__(
       self,
       alpha=ALPHA,

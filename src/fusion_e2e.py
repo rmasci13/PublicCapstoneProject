@@ -1,26 +1,4 @@
-"""Standalone end-to-end fusion: your trained CNN (images) + your trained metadata MLP, joined by a small
-classification head and trained together to predict benign / malignant.
 
-Run:  python fusion_e2e.py      (edit the SETTINGS block below first; nothing else needs touching)
-
-How it works
-  - One row of train_metadata.csv / val_metadata.csv gives BOTH inputs for an image: the image file (via its
-    `image` id) goes to the CNN, the metadata columns go to the MLP, so the two can never get out of step.
-  - Each encoder is your own model from models.py with its final classification layer removed, so it outputs
-    its feature vector (CNN 1408 numbers for EfficientNetB2, MLP 128 for ComplexMLP). Your trained weights
-    are loaded first.
-  - FusionModel normalises each feature vector, joins them, and a small head predicts the two classes.
-  - Training: the encoders stay frozen for FREEZE_EPOCHS so only the new head learns, then everything
-    fine-tunes (encoders at much smaller learning rates). Class-weighted, label-smoothed cross-entropy like
-    train.py; the best epoch by MONITOR is restored at the end.
-  - At the end it evaluates the val set and writes everything to results/<timestamp>_FUSION-E2E_.../ :
-    confusion matrix (csv + png), classification report with F2, per-diagnosis table, AUC and recall at fixed
-    specificity, cutoff table, per_image_predictions_val.csv (same columns multiclass_analysis.py reads),
-    loss curve, history, config.json and model_weights.pt.
-
-It reuses models.py (get_model), dataset.py (get_transforms, MetadataLesionDataset) and config.py exactly as
-your other scripts do, so images are processed the same way the CNN was trained.
-"""
 
 import json
 import os
@@ -43,13 +21,13 @@ from dataset import MetadataLesionDataset, get_transforms
 from models import get_model
 
 # ============================================================================
-#                               SETTINGS  (edit these)
+#                               SETTINGS
 # ============================================================================
 # --- encoders: which model, and where its trained weights are -------------------------------------
 CNN_MODEL = "EfficientNetB2_Tune"                    # name in models.py
-CNN_WEIGHTS = None      # run folder or .pt file; None = start from the ImageNet weights
+CNN_WEIGHTS = "results/RunsOnFinalSettings/2026-11-16_1509_M-EfficientNetB2_Tune_binary_S-size-25134_E-50"      # run folder or .pt file; None = start from the ImageNet weights
 MLP_MODEL = "ComplexMLP"                             # name in models.py
-MLP_WEIGHTS = None      # run folder or .pt file; None = random init
+MLP_WEIGHTS = "results/RunsOnFinalSettings/2026-11-07_2126_M-ComplexMLP_binary_S-size-25134_E-50/model_weights.pt"      # run folder or .pt file; None = random init
 
 # --- data ---------------------------------------------------------------------------------------------
 IMAGE_DIR = "../data/raw/train/ISIC_2019_Training_Input"
@@ -59,22 +37,22 @@ IMAGE_SIZE = 350                                     # must match the CNN's trai
 NUM_WORKERS = 4
 
 # --- head ----------------------------------------------------------------------------------------------
-HEAD_HIDDEN = 256                                    # hidden units in the fusion head (0 = a single linear layer)
-HEAD_DROPOUT = 0.4
+HEAD_HIDDEN = 128                                    # hidden units in the fusion head (0 = a single linear layer)
+HEAD_DROPOUT = 0.3
 
 # --- training ------------------------------------------------------------------------------------------
-EPOCHS = 30
+EPOCHS = 50
 BATCH_SIZE = 32
-FREEZE_EPOCHS = 0                                    # epochs with both encoders frozen (0 = fine-tune from the start)
-LR_HEAD = 5e-5                                       # new head + the two feature-normalisation layers
-LR_CNN = 1e-5                                        # CNN once unfrozen
-LR_MLP = 7.5e-5                                        # MLP once unfrozen
+FREEZE_EPOCHS = 12                                  # epochs with both encoders frozen (0 = fine-tune from the start)
+LR_HEAD = 7e-5                                       # new head + the two feature-normalisation layers
+LR_CNN = 5e-6                                        # CNN once unfrozen
+LR_MLP = 5e-6                                        # MLP once unfrozen
 WEIGHT_DECAY = 1e-2
 LABEL_SMOOTHING = 0.1
 USE_CLASS_WEIGHTS = True
 WEIGHT_POWER = 2                                     # balanced weights ** this (same idea as POWER in config.py)
 USE_SCHEDULER = True                                 # ReduceLROnPlateau on val loss, like train.py
-EARLY_STOPPING_PATIENCE = 7                          # None = always run all EPOCHS
+EARLY_STOPPING_PATIENCE = 5                          # None = always run all EPOCHS
 MONITOR = "val_loss"                                 # "val_loss" or "val_macro_recall": what picks the best epoch
 SEED = 42
 
@@ -315,7 +293,7 @@ def train(model, train_loader, val_loader, criterion):
               f"mal_recall={val['malignant_recall']:.3f} | lr_head={optimizer.param_groups[0]['lr']:.2e} | "
               f"{epoch_time:.0f}s | best epoch {best_epoch} (monitor={MONITOR})")
 
-        if EARLY_STOPPING_PATIENCE is not None and stale >= EARLY_STOPPING_PATIENCE and not model.encoders_frozen:
+        if EARLY_STOPPING_PATIENCE is not None and stale >= EARLY_STOPPING_PATIENCE:
             print(f"Early stopping: {MONITOR} hasn't improved for {EARLY_STOPPING_PATIENCE} epochs "
                   f"(best epoch {best_epoch}).")
             break

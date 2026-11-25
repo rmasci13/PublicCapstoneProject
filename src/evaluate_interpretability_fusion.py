@@ -25,7 +25,7 @@ from pytorch_grad_cam import GradCAM
 from pytorch_grad_cam.utils.image import show_cam_on_image
 from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 from skimage.segmentation import mark_boundaries
-
+from torchvision import transforms
 from border_crop import CropBlackBorder
 from config import DEVICE, HAS_CROP, LOCAL_IMAGE_DIR, IMAGE_SIZE as CONFIG_IMAGE_SIZE, set_seed
 from dataset import MetadataLesionDataset, get_transforms
@@ -35,7 +35,7 @@ from models import get_model
 # ---------------------------------------------------------------------------
 # Settings — edit these
 # ---------------------------------------------------------------------------
-RUN_DIR = Path("results/BEST-2026-11-08_0142_FUSION-E2E_EfficientNetB2_Tune+ComplexMLP-LinearHead")
+RUN_DIR = Path("results/RunsOnFinalSettings/BEST_2026-11-15_0032_FUSION-E2E_EfficientViT_b2_Tune+ComplexMLP")
 SPLIT_TO_EVALUATE = "val"      # fusion runs only save val predictions
 LIME_SAMPLES = 1000            # perturbed copies of the image; 250 was too few for stable weights (slower: ~4x)
 LIME_SEGMENTS = 40             # approx. number of image regions (SLIC superpixels); fewer = bigger, more stable regions
@@ -48,6 +48,14 @@ LIME_NUM_REGIONS = 5           # how many of the highest-weight regions are draw
 LIME_CASES = ["true_positive", "false_positive", "true_negative"]
 SANITY_CHECK_IMAGES = 8        # re-predict this many val images and compare with per_image_predictions_val.csv
 
+
+
+def display_image(orig_img):
+    """Same crop / resize / center-crop as the eval transform, minus the normalising,
+    so the heatmap lines up with the picture the model actually saw."""
+    steps = [CropBlackBorder()] if HAS_CROP else []
+    steps += [transforms.Resize(CONFIG_IMAGE_SIZE), transforms.CenterCrop(CONFIG_IMAGE_SIZE)]
+    return transforms.Compose(steps)(orig_img)
 
 # ---------------------------------------------------------------------------
 # Loading the saved fusion model
@@ -91,11 +99,19 @@ class FixedMetadataModel(nn.Module):
 
 
 def get_target_layer(image_encoder, model_name):
-    """Final convolutional feature layer of the IMAGE encoder (same rule as evaluate_interpretability.py)."""
+    """Final spatial feature layer of the IMAGE encoder (same rule as evaluate_interpretability.py)."""
     if "EfficientNet" in model_name:
         return image_encoder.features[-1]
     if "ResNet" in model_name:
         return image_encoder.layer4[-1]
+    if "EfficientViT" in model_name:
+        # 1. Check for MIT EfficientViT (b0-b3, l1-l3) head conv before pooling (if still present after strip_head)
+        if hasattr(image_encoder, "head") and hasattr(image_encoder.head, "in_conv"):
+            return image_encoder.head.in_conv
+        # 2. Fallback to the final block of the last stage (works for MSRA m0-m5 & stripped MIT variants)
+        if hasattr(image_encoder, "stages"):
+            return image_encoder.stages[-1].blocks[-1]
+
     convs = [m for m in image_encoder.modules() if isinstance(m, nn.Conv2d)]
     return convs[-1] if convs else None
 
@@ -119,8 +135,9 @@ def cam_overlay(cam, wrapper, row, meta_lookup, eval_tf, image_size, image_dir):
     orig = Image.open(Path(image_dir) / f"{row['image']}.jpg").convert("RGB")
     wrapper.set_meta(meta_lookup(row["image"]))
     tensor = eval_tf(orig).unsqueeze(0).to(DEVICE)
-    gray = cam(input_tensor=tensor, targets=[ClassifierOutputTarget(1)])[0]
-    cropped = CropBlackBorder()(orig).resize((image_size, image_size)) if HAS_CROP else orig.resize((image_size, image_size))
+    pred_class = int(row['pred'])
+    gray = cam(input_tensor=tensor, targets=[ClassifierOutputTarget(pred_class)])[0]
+    cropped = display_image(orig)
     return show_cam_on_image(np.array(cropped) / 255.0, gray, use_rgb=True)
 
 

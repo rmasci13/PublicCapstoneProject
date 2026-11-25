@@ -49,13 +49,13 @@ CLASSIFICATION_MODE = 'binary'
 # Training
 BATCH_SIZE = 32
 EPOCHS = 50
-LR = 2e-5
+LR = 5e-4
 LR_FINETUNE = 5e-6
 USE_SCHEDULER = True
 USE_CLASS_WEIGHTS = True
 DAMPEN_WEIGHTING = False
 WEIGHT_SQUARE = True
-POWER = 2.15
+POWER = 2
 EARLY_STOPPING_PATIENCE = 7
 WEIGHT_DECAY = 5e-2
 OPTIMIZER = "AdamW"
@@ -67,7 +67,7 @@ GAMMA = 0
 HAS_CROP = True
 
 # Model
-MODEL_NAME = MODEL_NAME_LIST[11]
+MODEL_NAME = MODEL_NAME_LIST[15]
 
 # Fixed label order — must match how 'target' was built in data_prep.py.
 

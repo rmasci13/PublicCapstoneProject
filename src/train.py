@@ -1,6 +1,3 @@
-"""Core training and evaluation loop. Model-agnostic — works with anything
-from models.py."""
-
 import math
 import time
 import copy

@@ -51,7 +51,7 @@ def create_df():
 
 
 if __name__ == '__main__':
-    out_path = Path('../data/processed/df_merged.csv')
+    out_path = Path('../../data/processed/df_merged.csv')
     if out_path.exists():
         print(f"{out_path} already exists, skipping. Delete it to regenerate.")
     else:
@@ -60,7 +60,7 @@ if __name__ == '__main__':
         print(df['diagnosis'].value_counts())
         df.to_csv(out_path, index=False)
 
-    df = pd.read_csv('../data/processed/df_merged.csv')
+    df = pd.read_csv('../../data/processed/df_merged.csv')
     if 'BinaryTarget' not in df.columns:
         df['BinaryTarget'] = (df['risk_level'] == 'Malignant/Pre-Malignant').astype(int)
         df.to_csv(out_path, index=False)

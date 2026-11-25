@@ -1,11 +1,3 @@
-"""Loads pre-computed predictions from per_image_predictions_{split}.csv, identifies
-key test cases (True Positives, False Positives, and border-artifact candidates), and
-runs Grad-CAM and LIME strictly on those selected samples. Also generates a 4x3
-confidence grid (MEL, BCC, NV, BKL) with Grad-CAM overlays.
-
-Usage: python evaluate_interpretability.py
-"""
-
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -13,19 +5,17 @@ import torch
 from PIL import Image
 import matplotlib.pyplot as plt
 from border_crop import CropBlackBorder
-
-# PyTorch Grad-CAM library imports
+from torchvision import transforms
 from pytorch_grad_cam import GradCAM
 from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 from pytorch_grad_cam.utils.image import show_cam_on_image
 
-# LIME imports
 from lime import lime_image
 from skimage.segmentation import mark_boundaries
 
 from config import (
     LOCAL_IMAGE_DIR, IMAGE_SIZE, DEVICE, BINARY_CLASSES, set_seed,
-    USE_METADATA_ONLY
+    USE_METADATA_ONLY, HAS_CROP
 )
 from dataset import get_transforms
 from models import get_model
@@ -34,11 +24,18 @@ from models import get_model
 # Settings — edit these
 # ---------------------------------------------------------------------------
 RUN_DIR = Path(
-    "results/BestConfigRuns/BEST_2026-10-31_2326_M-EfficientViT_b2_Tune_binary_S-size-25331_E-50")
+    "results/RunsOnFinalSettings/2026-11-14_1906_M-EfficientViT_b2_Tune_binary_S-size-25134_E-50")
 
 MODEL_NAME_TO_LOAD = "EfficientViT_b2_Tune"
 SPLIT_TO_EVALUATE = "val"
 
+
+def display_image(orig_img):
+    """Same crop / resize / center-crop as the eval transform, minus the normalising,
+    so the heatmap lines up with the picture the model actually saw."""
+    steps = [CropBlackBorder()] if HAS_CROP else []
+    steps += [transforms.Resize(IMAGE_SIZE), transforms.CenterCrop(IMAGE_SIZE)]
+    return transforms.Compose(steps)(orig_img)
 
 def load_model(run_dir, model_name):
     """Loads saved model weights for feature attribution mapping."""
@@ -49,7 +46,7 @@ def load_model(run_dir, model_name):
     model.eval()
     return model
 
-
+# When I was testing if black borders was causing issues
 def has_black_borders(img_path, threshold=35):
     """Fast check: detects if an image contains harsh dark/black dermatoscope borders in corners."""
     try:
@@ -70,14 +67,21 @@ def has_black_borders(img_path, threshold=35):
 
 
 def get_target_layer(model, model_name):
-    """Automatically selects the final convolutional feature layer based on architecture."""
+    """Automatically selects the final spatial feature layer based on architecture."""
     if "EfficientNet" in model_name:
         return model.features[-1]
     elif "ResNet" in model_name:
         return model.layer4[-1]
-    else:
-        conv_layers = [module for module in model.modules() if isinstance(module, torch.nn.Conv2d)]
-        return conv_layers[-1] if conv_layers else None
+    elif "EfficientViT" in model_name:
+        # 1. Check for MIT EfficientViT (b0-b3, l1-l3) head conv before pooling
+        if hasattr(model, "head") and hasattr(model.head, "in_conv"):
+            return model.head.in_conv
+        # 2. Fallback to the final block of the last stage (works for MSRA m0-m5 & MIT variants)
+        if hasattr(model, "stages"):
+            return model.stages[-1].blocks[-1]
+
+    conv_layers = [module for module in model.modules() if isinstance(module, torch.nn.Conv2d)]
+    return conv_layers[-1] if conv_layers else None
 
 
 def generate_gradcam_grid(model, df_subset, model_name, save_path):
@@ -107,11 +111,11 @@ def generate_gradcam_grid(model, df_subset, model_name, save_path):
         orig_img = Image.open(img_path).convert("RGB")
         input_tensor = eval_transform(orig_img).unsqueeze(0).to(DEVICE)
 
-        targets = [ClassifierOutputTarget(1)]
+        pred_class = int(row['pred'])
+        targets = [ClassifierOutputTarget(pred_class)]
         grayscale_cam = cam(input_tensor=input_tensor, targets=targets)[0]
 
-        # Properly crop for display matching the model input
-        cropped_img = CropBlackBorder()(orig_img).resize((IMAGE_SIZE, IMAGE_SIZE))
+        cropped_img = display_image(orig_img)
         cropped_np = np.array(cropped_img) / 255.0
         visualization = show_cam_on_image(cropped_np, grayscale_cam, use_rgb=True)
 
@@ -180,11 +184,11 @@ def generate_gradcam_confidence_grid(model, df, model_name, save_path):
                 orig_img = Image.open(img_path).convert("RGB")
                 input_tensor = eval_transform(orig_img).unsqueeze(0).to(DEVICE)
 
-                targets = [ClassifierOutputTarget(1)]
+                pred_class = int(row['pred'])
+                targets = [ClassifierOutputTarget(pred_class)]
                 grayscale_cam = cam(input_tensor=input_tensor, targets=targets)[0]
 
-                # FIX: Crop black borders for the display grid matching the model input
-                cropped_img = CropBlackBorder()(orig_img).resize((IMAGE_SIZE, IMAGE_SIZE))
+                cropped_img = cropped_img = display_image(orig_img)
                 cropped_np = np.array(cropped_img) / 255.0
                 visualization = show_cam_on_image(cropped_np, grayscale_cam, use_rgb=True)
 

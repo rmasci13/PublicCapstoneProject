@@ -26,7 +26,7 @@ def has_black_borders(img_name, threshold=75):
 
 
 if __name__ == "__main__":
-    df = pd.read_csv('../data/processed/df_merged.csv')
+    df = pd.read_csv('../../data/processed/df_merged.csv')
 
     print("Checking images for dark/black dermatoscope borders...")
 

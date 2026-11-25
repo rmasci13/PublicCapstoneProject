@@ -35,7 +35,7 @@ from config import PROCESSED_DATA_PATH, LOCAL_IMAGE_DIR
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-OUT_DIR = Path("../data/processed/images_hairfree_512")
+OUT_DIR = Path("../../data/processed/images_hairfree_512")
 WORK_SIZE = 512          # images are resized to WORK_SIZE x WORK_SIZE first (your
                          # pipeline already squashes to a square, so this matches it).
                          # Doing it first also makes hair thickness, in pixels,

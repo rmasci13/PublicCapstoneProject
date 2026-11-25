@@ -176,7 +176,7 @@ def main():
     train_df, val_df = load_fixed_split()
     train_tf, eval_tf = get_transforms(IMAGE_SIZE)
 
-    out_dir = Path(RESUME_DIR) if RESUME_DIR else Path("results") / f"datasize_curve_{MODEL_NAME}_{datetime.now():%Y-%m-%d_%H%M}"
+    out_dir = Path(RESUME_DIR) if RESUME_DIR else Path("../results") / f"datasize_curve_{MODEL_NAME}_{datetime.now():%Y-%m-%d_%H%M}"
     out_dir.mkdir(parents=True, exist_ok=True)
     results_path = out_dir / "results.csv"
     rows = pd.read_csv(results_path).to_dict("records") if results_path.exists() else []

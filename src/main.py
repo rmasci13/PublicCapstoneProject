@@ -3,7 +3,6 @@ This is the file you actually run."""
 
 import pandas as pd
 from torch.utils.data import DataLoader
-from verify_labels import verify_predictions_aligned
 from losses import BOOST_MAP
 from config import (
     PROCESSED_DATA_PATH, LOCAL_IMAGE_DIR, IMAGE_SIZE,
@@ -86,10 +85,3 @@ if __name__ == "__main__":
         model=model, run_name=f"M-{MODEL_NAME}_{CLASSIFICATION_MODE}_S-size-{actual_sample_size}_E-{EPOCHS}",
         config_dict=run_config, history=history, report_results=report_results
     )
-
-    """
-    verify_predictions_aligned(
-        model, val_df, LOCAL_IMAGE_DIR, eval_transform,
-        class_names=train_dataset.classes, device=DEVICE, n=6
-    )
-    """

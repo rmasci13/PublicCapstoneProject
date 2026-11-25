@@ -1,12 +1,3 @@
-"""Hyperparameter tuning — varies ONE hyperparameter at a time while
-holding everything else (data split, model architecture, other settings)
-fixed, so any difference in results is attributable to that one variable.
-
-Edit HYPERPARAM_NAME and HYPERPARAM_VALUES below to tune a different
-setting (lr, batch_size, dropout, etc. — see note at the bottom on which
-ones need extra wiring).
-"""
-
 import pandas as pd
 from torch.utils.data import DataLoader
 
@@ -63,7 +54,7 @@ def build_loaders(train_df, val_df, batch_size=BATCH_SIZE):
 def run_one(hyperparam_value, train_df, val_df):
     """Trains and evaluates one model with HYPERPARAM_NAME set to
     hyperparam_value, everything else held at the config.py defaults."""
-    set_seed()  # reset before building the model so initial weights match across runs
+    set_seed()
 
     # Only batch_size needs its own DataLoader rebuild; everything else
     # (lr, dropout, etc.) is just passed through to train() or get_model().

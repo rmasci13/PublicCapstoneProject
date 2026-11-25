@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 from sklearn.preprocessing import StandardScaler
-from dataset import train_val_split  # Leveraging your existing group-safe split logic
+from src.dataset import train_val_split  # Leveraging your existing group-safe split logic
 
 
 def load_and_preprocess_metadata(csv_path, output_dir="../data/processed/", classification_mode="binary"):
@@ -52,7 +52,7 @@ def load_and_preprocess_metadata(csv_path, output_dir="../data/processed/", clas
     return train_df, val_df, feature_cols, target_col
 
 if __name__ == "__main__":
-    data_path = Path('../data/processed/df_merged_cleaned.csv')
+    data_path = Path('../../data/processed/df_merged_cleaned.csv')
     train_df, val_df, features, target = load_and_preprocess_metadata(data_path)
     print("\nSample feature columns:", features[:5])
     print("Sample target column:", target)

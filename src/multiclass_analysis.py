@@ -1,20 +1,3 @@
-"""Loads a previously trained BINARY model from its saved weights, runs it
-over a dataset split in eval mode (no weight updates), and breaks its
-predictions down by the 8 TRUE diagnoses to show which kinds of lesions the
-model struggles with.
-
-The model itself only outputs Benign vs Malignant/Pre-Malignant, so this is
-NOT an 8-way classification — it answers "for each true diagnosis (MEL, NV,
-BCC, ...), how often does the model put it on the correct side of the
-benign/malignant line?"
-
-It also sweeps the decision threshold: instead of always calling an image
-malignant when P(malignant) > 0.5, it shows what would happen to each
-diagnosis (and to overall recall/precision/F2) at other cutoffs.
-
-Edit the three settings below, then run: python per_class_analysis.py
-"""
-
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -37,23 +20,11 @@ from PIL import Image
 # ---------------------------------------------------------------------------
 # Settings — edit these
 # ---------------------------------------------------------------------------
-# Folder of the saved run whose model you want to analyze (contains model_weights.pt)
 RUN_DIR = Path(
-    "results/2026-11-01_0113_M-EfficientViT_b2_Tune_binary_S-size-25331_E-50")
-
-# Must match the architecture that run was trained with (not necessarily
-# whatever MODEL_NAME is currently set to in config.py)
-MODEL_NAME_TO_LOAD = "EfficientViT_b2_Tune"
-
-# "val" = images the model never trained on (honest read of its weaknesses)
-# "train" = images it trained on (will look optimistic; useful for seeing
-# what it still can't fit even after seeing them)
+    "results/RunsOnFinalSettings/2026-11-16_1509_M-EfficientNetB2_Tune_binary_S-size-25134_E-50")
+MODEL_NAME_TO_LOAD = "EfficientNetB2_Tune"
 SPLIT_TO_EVALUATE = "val"
-
-# Cutoffs tried in the threshold sweep (image is called Malignant when
-# P(malignant) >= cutoff). 0.50 is what the model's normal predictions use.
 THRESHOLDS = np.round(np.arange(0.10, 0.91, 0.05), 2)
-# Subset of cutoffs shown in the printed tables (everything is still saved)
 PRINT_THRESHOLDS = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60]
 
 
@@ -68,7 +39,7 @@ def load_split(split):
         return val_df
     else:
         df_merged = pd.read_csv(PROCESSED_DATA_PATH)
-        stratify_col = "risk_level"  # binary-mode split, same as main.py
+        stratify_col = "risk_level"
 
         sample_df = df_merged
         if USE_SMALL_SAMPLE:
@@ -88,7 +59,7 @@ def load_model(run_dir, model_name, dataset=None):
     state = torch.load(run_dir / "model_weights.pt", map_location=DEVICE)
     model.load_state_dict(state)
     model.to(DEVICE)
-    model.eval()  # eval mode: dropout off, batchnorm uses running stats
+    model.eval()
     return model
 
 
@@ -96,7 +67,7 @@ def predict(model, loader):
     """Returns predicted class (0=Benign, 1=Malignant) and the model's
     probability of Malignant for every image, in loader order."""
     all_preds, all_probs = [], []
-    with torch.no_grad():  # no gradients -> weights are never adjusted
+    with torch.no_grad():
         for batch in loader:
             if len(batch) == 3:
                 images, _, _ = batch
@@ -128,8 +99,6 @@ def summarize_by_diagnosis(df, preds, probs):
             "n": n,
             "predicted_Malignant": pred_malignant,
             "predicted_Benign": pred_benign,
-            # malignant classes: share flagged malignant (recall/sensitivity)
-            # benign classes: share called benign (specificity)
             "correct_rate": correct / n,
             "mean_prob_malignant": float(probs[mask].mean()),
         })

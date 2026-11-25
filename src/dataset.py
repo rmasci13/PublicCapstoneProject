@@ -1,6 +1,3 @@
-"""Dataset class plus helpers for sampling and splitting the merged dataframe
-into train/val sets without lesion leakage."""
-
 import os
 import torch
 from torch.utils.data import Dataset
@@ -87,7 +84,7 @@ def train_val_split(sample_df, val_frac=0.2, stratify_col="diagnosis", random_st
     """Group-aware, stratified split. stratify_col should match whatever
     make_tiny_sample used, so train/val proportions line up with how the
     sample itself was balanced."""
-    n_splits = round(1 / val_frac)  # val_frac=0.2 -> 5 folds, take 1 as val
+    n_splits = round(1 / val_frac)
     sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
     train_idx, val_idx = next(sgkf.split(sample_df, y=sample_df[stratify_col], groups=sample_df["lesion_id_filled"]))
     train_df = sample_df.iloc[train_idx].reset_index(drop=True)
@@ -131,10 +128,8 @@ def get_transforms(image_size):
 
     return train_transform, eval_transform
 
-
+# Experimental class to resize image keeping aspect ratio so max side equals target_size, then pads the rest with black
 class PadToSquare:
-    """Resizes image keeping aspect ratio so max side equals target_size, then pads the rest with black."""
-
     def __init__(self, target_size):
         self.target_size = target_size
 

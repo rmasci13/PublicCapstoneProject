@@ -30,8 +30,8 @@ from models import get_model
 # ---------------------------------------------------------------------------
 # Settings — only used when you run this file directly
 # ---------------------------------------------------------------------------
-CNN_RUN_DIR = Path("results/2026-10-29_0124_M-EfficientNetB2_Tune_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained image model
-MLP_RUN_DIR = Path("results/2026-10-23_0038_M-ComplexMLP_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained metadata model
+CNN_RUN_DIR = Path("results/_old/2026-10-29_0124_M-EfficientNetB2_Tune_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained image model
+MLP_RUN_DIR = Path("results/_old/2026-10-23_0038_M-ComplexMLP_binary_S-size-25331_E-50")   # folder (or .pt file) of the trained metadata model
 TRAIN_METADATA_CSV = "../data/processed/train_metadata.csv"   # the pinned split
 VAL_METADATA_CSV = "../data/processed/val_metadata.csv"
 SPLITS = ["val", "train"]
