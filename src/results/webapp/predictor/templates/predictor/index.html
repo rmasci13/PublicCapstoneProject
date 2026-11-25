@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin Lesion Screening Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; }
+    h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+    .note { background: #fff6e0; border: 1px solid #e8d49a; padding: .6rem .8rem; border-radius: 4px; font-size: .9rem; }
+    form p { margin: .8rem 0; }
+    label { display: block; font-weight: 600; margin-bottom: .2rem; }
+    .helptext { display: block; font-size: .85rem; color: #666; }
+    .errorlist { color: #b00020; margin: .2rem 0; padding-left: 1.1rem; }
+    button { padding: .5rem 1.2rem; font-size: 1rem; cursor: pointer; }
+    section.results { margin-top: 2rem; border-top: 1px solid #ccc; padding-top: 1rem; }
+    .panel { border: 1px solid #ddd; border-radius: 4px; padding: .8rem 1rem; margin: 1rem 0; }
+    .panel h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+    .pending { color: #777; font-style: italic; }
+    .tier { display: inline-block; padding: .15rem .6rem; border-radius: 4px; font-weight: 700; }
+    .tier-higher { background: #fbe0e0; color: #8a1c1c; }
+    .tier-moderate { background: #fff1cc; color: #7a5400; }
+    .tier-lower { background: #def3e0; color: #1d5c2a; }
+    .source { font-size: .85rem; color: #666; }
+    .images { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .images figure { margin: 0; }
+    .images img { max-width: 100%; max-height: 350px; border: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Skin Lesion Screening Demo</h1>
+  <p class="note"><strong>Important:</strong> this application is a research prototype from a capstone project. It is
+    <strong>not a medical diagnostic tool</strong> and it is <strong>not perfect</strong>. It is meant to support early
+    awareness and better health decisions, and it is <strong>not a substitute for evaluation by a dermatologist</strong>.
+    Please follow up with a dermatologist about any concern you have about a skin lesion.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Analyze</button>
+  </form>
+
+  {% if result %}
+  <section class="results">
+    <h2>Results</h2>
+
+    <div class="panel">
+      <h2>Prediction</h2>
+      {% if result.probability is not None %}
+        <p><span class="tier tier-{{ result.tier }}">{{ result.label }}</span></p>
+        <p>Model score: <strong>{{ result.probability|floatformat:2 }}</strong> on a scale from 0 to 1
+          (higher means more features the model links to malignant lesions). This is a score, not a percentage
+          chance of cancer.</p>
+      {% else %}
+        <p class="pending">Not available yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2>Your image and explanations</h2>
+      <div class="images">
+        <figure><img alt="Uploaded lesion" src="data:image/png;base64,{{ preview_png }}"><figcaption>Uploaded image</figcaption></figure>
+        <figure>
+          {% if result.gradcam_png %}<img alt="Grad-CAM overlay" src="data:image/png;base64,{{ result.gradcam_png }}">
+          {% else %}<p class="pending">Grad-CAM: not available yet.</p>{% endif %}
+          <figcaption>Grad-CAM: warmer colours mark the areas that most supported the model's <strong>{{ result.gradcam_target }}</strong> prediction</figcaption>
+        </figure>
+        <figure>
+          {% if result.lime_png %}<img alt="LIME overlay" src="data:image/png;base64,{{ result.lime_png }}">
+          {% else %}<p class="pending">LIME: not available yet.</p>{% endif %}
+          <figcaption>LIME: green areas pushed the score toward malignant, red areas toward benign</figcaption>
+        </figure>
+      </div>
+      <p class="source">These pictures aim to clarify why the model decided what it did. They are not perfect and can
+        highlight areas that are not meaningful.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Plain-language summary</h2>
+      {% if summary %}
+        {{ summary.text|linebreaks }}
+        <p class="source">{% if summary.source == "ai" %}Written by an AI model from the results above.{% else %}Standard
+          explanation text.{% endif %}</p>
+      {% else %}<p class="pending">Not available.</p>{% endif %}
+    </div>
+
+    <p class="note">Entered: sex {{ metadata.sex }}, age {{ metadata.age|default_if_none:"not given" }}, location {{ metadata.site }}.</p>
+  </section>
+  {% endif %}
+</body>
+</html>
