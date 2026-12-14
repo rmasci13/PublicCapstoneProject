@@ -1,6 +1,3 @@
-"""Orchestrates one full run: load data -> sample -> split -> train -> report.
-This is the file you actually run."""
-
 import pandas as pd
 from torch.utils.data import DataLoader
 from losses import BOOST_MAP

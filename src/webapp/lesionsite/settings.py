@@ -50,6 +50,6 @@ LIME_SAMPLES = int(os.environ.get("LESION_LIME_SAMPLES", "400"))
 #   GEMINI_API_KEY = your key from Google AI Studio
 #   GEMINI_MODEL   = a current model id from https://ai.google.dev/gemini-api/docs/models (a "flash" model is fine)
 # If either is missing, or the call fails, the page uses a fixed template summary instead.
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AQ.Ab8RN6ITFgoyF7fQK6nihDJlnuxr2FGrDcBoTWktsfmht8jtRQ")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-GEMINI_TIMEOUT_S = float(os.environ.get("GEMINI_TIMEOUT_S", "20"))
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+GEMINI_TIMEOUT_S = float(os.environ.get("GEMINI_TIMEOUT_S", "60"))

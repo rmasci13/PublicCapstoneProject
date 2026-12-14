@@ -18,11 +18,11 @@ from metrics import RISK_GROUPED_ORDER
 from PIL import Image
 
 # ---------------------------------------------------------------------------
-# Settings — edit these
+# Settings
 # ---------------------------------------------------------------------------
 RUN_DIR = Path(
-    "results/RunsOnFinalSettings/2026-11-16_1509_M-EfficientNetB2_Tune_binary_S-size-25134_E-50")
-MODEL_NAME_TO_LOAD = "EfficientNetB2_Tune"
+    "results/RunsOnFinalSettings/2026-11-10_1915_M-CustomCNN_binary_S-size-25134_E-50")
+MODEL_NAME_TO_LOAD = "CustomCNN"
 SPLIT_TO_EVALUATE = "val"
 THRESHOLDS = np.round(np.arange(0.10, 0.91, 0.05), 2)
 PRINT_THRESHOLDS = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60]
@@ -265,6 +265,8 @@ def plot_stripplot(pred_path, save_path):
         color='black', alpha=0.3, jitter=0.2, size=4, ax=ax
     )
 
+    ax.set_ylim(0.0, 1.0)
+    ax.set_yticks(np.arange(0.0, 1.05, 0.1))
     ax.set_title('Predicted Probability of Malignancy by Diagnosis (Validation Set)')
     ax.set_xlabel('Diagnosis')
     ax.set_ylabel('Probability Malignant')

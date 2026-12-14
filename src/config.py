@@ -1,6 +1,3 @@
-"""Shared constants and set_seed() used across the project. Import from here rather than
-redefining these values in individual modules, so changing a setting means
-editing exactly one place."""
 import torch
 import random
 import numpy as np
@@ -8,20 +5,13 @@ import numpy as np
 SEED = 42
 
 def set_seed(seed=SEED):
-    """Fixes random sources so training is reproducible — same initial
-    weights, same batch order, same augmentation randomness, every run."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-# ====================================
-#         Metadata Config
-# ====================================
 
 USE_METADATA_ONLY = False
-
-
 
 #                      0            1              2                    3
 MODEL_NAME_LIST = ["SimpleCNN", "CustomCNN", "ResNet18_Frozen", "ResNet18_Tune",
@@ -67,7 +57,7 @@ GAMMA = 0
 HAS_CROP = True
 
 # Model
-MODEL_NAME = MODEL_NAME_LIST[15]
+MODEL_NAME = MODEL_NAME_LIST[1]
 
 # Fixed label order — must match how 'target' was built in data_prep.py.
 

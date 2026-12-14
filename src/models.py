@@ -1,6 +1,3 @@
-"""Model architectures. Add new classes here as you try different
-architectures (transfer learning backbones, deeper CNNs, etc.)."""
-
 import timm
 import torch
 import torch.nn as nn
@@ -16,9 +13,6 @@ from config import (
 NUM_CLASSES = 2 if CLASSIFICATION_MODE == 'binary' else 8
 
 class SimpleCNN(nn.Module):
-    """Deliberately simple: 3 conv blocks + a small classifier head.
-    Baseline for sanity-checking the pipeline before scaling up."""
-
     def __init__(self, num_classes):
         super().__init__()
         self.features = nn.Sequential(
@@ -49,8 +43,6 @@ class SimpleCNN(nn.Module):
         return self.classifier(x)
 
 class CustomCNN(nn.Module):
-    """More complex CNN architecture. Hyperparameter tuning for this one"""
-
     def __init__(self, num_classes, dropout=0.4):
         super().__init__()
         self.features = nn.Sequential(
@@ -323,8 +315,6 @@ class ComplexMLP(nn.Module):
         return self.classifier(out)
 
 
-# Registry — add each new model class here so it can be selected by
-# name from config.py (MODEL_NAME) without editing main.py every time.
 MODEL_REGISTRY = {
     "SimpleCNN": SimpleCNN,
     "CustomCNN": CustomCNN,

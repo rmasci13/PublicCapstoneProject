@@ -1,62 +1,82 @@
-# Early Skin Cancer Detection via Explainable Deep Learning & LLM-Powered Interpretation
+# Early Skin Cancer Detection via Explainable Deep Transfer Learning
 
-An end-to-end medical computer vision and explainable AI (XAI) application designed for multi-class skin lesion classification. By combining dual-branch neural networks (dermoscopic image + patient clinical metadata) with visual feature attribution maps (Grad-CAM and LIME) and LLM-synthesized narrative reports, this project aims to encourage skin self-exams and promote early clinical detection.
+A web application that classifies a skin lesion image, together with basic patient metadata, as higher or lower risk of malignancy. It shows Grad-CAM and LIME explanations and an LLM-written plain-language summary. M.S. capstone project, Hofstra University.
 
-> **Disclaimer:** This application is designed solely for educational, research, and early awareness purposes. It is **not** a diagnostic medical tool and is **not** a substitute for professional clinical evaluation by a dermatologist.
+> **Disclaimer:** This is a research prototype, **not** a diagnostic tool and **not** a substitute for evaluation by a dermatologist. It can be wrong.
 
-## Technical Overview
+## Running the web app
 
-The system evaluates dermoscopic images along with patient demographic metadata through a multi-stage machine learning and explainability pipeline:
+**1. Install dependencies**
 
-1. **Multimodal Deep Learning Architecture:** Combines a convolutional neural network (CNN) for dermoscopic image feature extraction with an artificial neural network (ANN) for structured patient metadata (age, sex, anatomical site).
-2. **Explainable AI (XAI) Visual Layer:** Applies dual heatmapping techniques, namely Grad-CAM (gradient-based) and LIME (perturbation-based), to highlight diagnostic visual regions for clinical interpretability and cross-verify feature attribution.
-3. **LLM Narrative Synthesis:** Passes predictions, class confidence scores, and visual attention data to Google Gemini API to produce an accessible, plain-language assessment that emphasizes timely medical follow-up.
+```bash
+pip install -r requirements.txt
+```
 
-## Tech Stack & Tools
+**2. Set environment variables** (keep real keys out of the repository)
 
-* **Core Language:** Python
-* **Deep Learning & ML:** PyTorch, Torchvision, Scikit-Learn, NumPy, Pandas
-* **Computer Vision & XAI:** OpenCV, Grad-CAM, LIME
-* **Web Application:** Django (Backend REST API), Vue.js (Reactive Frontend)
-* **Generative AI:** Google Gemini API
+Windows (PowerShell):
+```powershell
+$env:GEMINI_API_KEY="your-api-key"
+$env:GEMINI_MODEL="gemini-model-name"
+```
+
+macOS / Linux:
+```bash
+export GEMINI_API_KEY="your-api-key"
+export GEMINI_MODEL="gemini-model-name"
+```
+
+**3. Start the server**
+
+```bash
+cd webapp
+python manage.py runserver --noreload
+```
+
+Then open http://127.0.0.1:8000/.
+
+The trained model weights must be present for predictions to work.
+
+## How it works
+
+1. **Image branch:** EfficientNet-B2, pretrained on ImageNet and fine-tuned on dermoscopic images.
+2. **Metadata branch:** a multilayer perceptron (MLP) using age, sex and anatomical site.
+3. **Fusion:** features from both branches are concatenated and passed to an MLP head for binary (benign / malignant) prediction.
+4. **Explainability:** Grad-CAM (gradient-based) and LIME (perturbation-based) heatmaps.
+5. **Summary:** model outputs are sent to the Google Gemini API, which writes a plain-language explanation.
 
 ## Dataset
 
-Primary dataset utilized is the **ISIC 2019 Challenge Dataset**:
+[ISIC 2019 Challenge](https://challenge.isic-archive.com/landing/2019/)
 
-* **Images:** Over 25,000 dermoscopic images across multiple diagnostic categories (Melanoma, Melanocytic Nevus, Basal Cell Carcinoma, etc.).
-* **Metadata:** Patient age, biological sex, and anatomical lesion location.
-* **Pre-processing:** Imbalance handling (class weighting/data augmentation), spatial normalization, standardizing crop and scale, and one-hot encoding categorical metadata.
+| Split | Images |
+|---|---|
+| Train + validation | 25,134 (after removing 197 images with stickers) |
+| Test | 8,238 |
 
-## Methodology & Development Roadmap
+- Eight diagnoses grouped into malignant (MEL, BCC, AK, SCC) and benign (NV, BKL, VASC, DF)
+- Train/validation split grouped by lesion to prevent leakage, and stratified by diagnosis
+- Black-border cropping, resizing and data augmentation; class weighting for imbalance
 
-* [x] **Phase 1: Exploratory Data Analysis & Preprocessing**
-  * Dataset analysis and handling class imbalance (Melanocytic Nevus ~50%, Melanoma ~17.85%).
-  * Preprocessing pipelines for images (flipping, rotations, normalization) and metadata normalization.
-* [ ] **Phase 2: Single-Model Benchmarking & Transfer Learning**
-  * Evaluating ImageNet pre-trained CNNs: `ResNet18`, `ResNet50`, `EfficientNet`, and `VGG16`.
-  * Comparing pre-trained weights vs. training from scratch.
-* [ ] **Phase 3: Multimodal Fusion & Metadata Tuning**
-  * Building and tuning a standalone ANN for structured patient metadata.
-  * Constructing dual-branch feature fusion model (Optimal CNN + ANN).
-  * Cross-validation and hyperparameter optimization focused on PR-AUC, F1-scores, and minimizing false negatives.
-* [ ] **Phase 4: Explainability & LLM Integration**
-  * Generating dual Grad-CAM and LIME heatmaps.
-  * Integrating Google Gemini API for prompt-engineered natural language summary output.
-* [ ] **Phase 5: Full-Stack Web Application Deployment**
-  * Building Django backend REST endpoints and Vue.js interactive user portal.
-  * Implementing non-persistence user privacy guarantees (uploaded images are processed in-memory and not stored).
+## Models compared
 
-## Ethical Considerations & Privacy
+Linear baseline, metadata MLPs, custom CNNs, ResNet18, ResNet50, EfficientNet-B0, EfficientNet-B2 and the fusion model.
 
-* **Zero-Storage Privacy Policy:** User-submitted images and metadata are processed transiently in-memory and are never logged, stored, or re-transmitted.
-* **Optimization for Recall:** Hyperparameter selection and loss function designs prioritize minimizing false negatives to prevent false reassurance regarding malignant lesions.
-* **Framing & Disclaimers:** Every user-facing view includes explicit guidance emphasizing that output is purely informational and encouraging direct consultation with a qualified dermatologist.
+## Final model results
 
-## References
+| Metric | Validation | Test |
+|---|---|---|
+| ROC-AUC | 0.913 | 0.890 |
+| Malignant recall | 0.861 | 0.876 |
+| Malignant F1 | 0.781 | 0.802 |
 
-1. American Academy of Dermatology. *Skin Cancer Statistics*.
-2. ISIC Challenge 2019. *International Skin Imaging Collaboration*.
-3. He, K., et al. *Deep Residual Learning for Image Recognition*. CVPR 2016.
-4. Selvaraju, R. R., et al. *Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization*. ICCV 2017.
-5. Ribeiro, M. T., et al. *"Why Should I Trust You?": Explaining the Predictions of Any Classifier*. KDD 2016.
+Adding metadata did not meaningfully improve on EfficientNet-B2 alone.
+
+## Limitations
+
+- Some benign diagnoses (BKL, DF) are often predicted malignant, and some melanomas are missed.
+- Heatmaps can highlight areas that are not meaningful.
+
+## Tech stack
+
+Python, PyTorch, Torchvision, scikit-learn, NumPy, pandas, Grad-CAM, LIME, Django, Google Gemini API

@@ -1,11 +1,15 @@
 """The plain-language summary. Django-free. Sends ONLY a few numbers and the entered age/sex/location to the model
 (never the image). If there is no API key / model name set, or the call fails or is blocked, a fixed template is used
-instead, so the page always has a summary. A disclaimer and a short ABCDE-checklist paragraph are always present: the LLM is told to write them, and if its
-text lacks either, the standard versions below are added."""
+instead, so the page always has a summary.
+
+The pictures (Grad-CAM/LIME) paragraph and the ABCDE paragraph are FIXED, vetted text, not written by the LLM; they are
+inserted automatically. The LLM writes only the result paragraph and a closing disclaimer (if its disclaimer is
+missing, the standard one below is added)."""
 
 import json
 import logging
 import re
+import time
 
 log = logging.getLogger(__name__)
 
@@ -18,69 +22,56 @@ DISCLAIMER = (
     "with a dermatologist, especially if it is changing, growing, bleeding, itching or painful.")
 
 ABCDE_NOTE = (
-    "Doctors often use the ABCDE checklist when looking at a mole or spot: Asymmetry (one half does not match the "
-    "other), Border (edges that are uneven, ragged or blurry), Color (more than one color or uneven shades), "
-    "Diameter (larger than about 6 millimeters, roughly the size of a pencil eraser), and Evolving (any change in "
-    "size, shape, color or symptoms over time). The model does not measure these directly, so you can use the list "
-    "yourself alongside the result. If a spot matches any of them, it is worth having a dermatologist look at it.")
+    "Doctors often use the ABCDE checklist to look for warning signs in a mole or spot. Asymmetry: if you drew a "
+    "line through the spot, the two halves would not match (harmless moles tend to be more symmetrical). Border: "
+    "the edges are uneven, ragged, notched or blurry instead of smooth and even. Color: more than one color or "
+    "uneven shading, such as mixes of brown, black, tan, red, white or blue. Diameter: larger than about 6 "
+    "millimeters, roughly the size of a pencil eraser, although some melanomas are smaller. Evolving: any change in "
+    "size, shape or color, or new symptoms such as itching, bleeding or crusting. The model does not measure these "
+    "directly, so you can use the list yourself alongside the result. These are warning signs, not a diagnosis, and "
+    "a spot matching any of them is worth showing to a dermatologist. A spot can also be concerning even if it "
+    "matches none of them, for example a pearly or shiny bump, or a sore that does not heal, so any spot that worries "
+    "you deserves a professional look.")
 
 
-def explain_images(target):
-    """target: 'malignant' or 'benign' - the class the model predicted, which Grad-CAM explains."""
-    return ("The two pictures are there to help you see why the model scored the image the way it did, but they are "
+def explain_images(target, tier=None):
+    """target: 'malignant' or 'benign' - the class the model predicted, which Grad-CAM explains.
+    tier: the risk tier; for 'moderate' a sentence is added because the predicted class can differ from how the
+    result is labelled (e.g. a score of 0.55 is 'moderate / unsure' but the model's predicted class is malignant)."""
+    text = ("The two pictures are there to help you see why the model scored the image the way it did, but they are "
             "not perfect and can highlight areas that are not meaningful. In the Grad-CAM picture, warmer-coloured "
             f"areas are the parts of the image that most supported the model's {target} prediction. In the LIME "
             "picture, green areas pushed the score toward malignant and red areas pushed it toward benign.")
+    if tier == "moderate":
+        text += (f" Because this score is in the unsure range, the Grad-CAM picture shows the way the model leaned "
+                 f"({target}), not a firm conclusion.")
+    return text
 
 
-SYSTEM_PROMPT = """You write a short plain-language explanation of the output of a skin-lesion screening prototype \
+SYSTEM_PROMPT = """You write a short, plain-language explanation of the output of a skin-lesion screening model \
 for a member of the public. Use only the facts supplied.
 
-Rules:
+Must follow:
 - Never state or imply a diagnosis, never say the person does or does not have cancer, and never recommend \
 treatments or medications.
-- Write the model score in digits exactly as given in model_score_text (for example 0.47). NEVER spell numbers or \
-decimals out in words (no "zero point four seven").
-- The score is a number from 0 to 1 that is NOT a percentage chance of cancer and is NOT a measure of how confident the \
-model is. Higher means the image has more features the model links to malignant lesions. Say this once, briefly.
-- Explain the risk tier in everyday words. For moderate, say the model is unsure. For lower, say this does not rule \
-out a problem.
-- Explain the two pictures: in the Grad-CAM picture the warmer-coloured areas most supported the class the model \
-predicted (gradcam_shows_support_for says whether that is malignant or benign); in the LIME picture green areas pushed \
-the score toward malignant and red areas pushed it toward benign. Say they aim to clarify why the model decided what \
-it did, but they are not perfect and can highlight areas that are not meaningful.
-- After the pictures, add a short paragraph about the ABCDE checklist doctors use for moles and spots: Asymmetry, \
-Border, Color, Diameter (about 6 millimeters or larger) and Evolving (any change over time), each with a few words \
-of explanation. Say the model does not measure these directly, that the person can use the list alongside the \
-result, and that a spot matching any of them is worth showing to a dermatologist.
-- Finish with a disclaimer: this application is not a medical diagnostic tool and is not perfect; it is meant for \
-early detection and to promote better health decisions; it is not a substitute for evaluation by a dermatologist; \
-encourage following up with a dermatologist about any concern.
-- Calm, kind, plain language at about an 8th grade reading level. Four short paragraphs separated by a blank line \
-(the result, the pictures, the ABCDE checklist, the disclaimer). No markdown, no lists, no headings. Do not begin with "Your". Do not \
-call this a "prototype generated" anything; just talk about the model and the result.
+- Write the model score in digits exactly as given in model_score_text (for example 0.47). Never spell numbers or \
+decimals out in words.
+- The score runs from 0 to 1 and is the model's estimate that the image is malignant, based on the images it was \
+trained on. It is not a true real-world percentage chance of cancer, and the model can be wrong even when it seems \
+decisive. Say this briefly, once.
+- Explain what the risk tier means in everyday words. Only if the tier is moderate, say the model is unsure. If it is \
+lower, say this does not rule out a problem. If it is higher, say this is a reason to have the spot checked, not a \
+diagnosis.
+- Do NOT mention Grad-CAM, LIME, the pictures, or the ABCDE checklist. Separate paragraphs about those are added \
+automatically.
+- End with a short disclaimer paragraph: this is not a medical diagnostic tool, it can be wrong, it is not a \
+substitute for a dermatologist, and the person should see a dermatologist about any concern.
 
-Follow the structure and tone of this example, changing only what the facts require:
-
-The model gave this image a score of 0.47 on a scale from 0 to 1. This is not a percentage chance of cancer; it is a \
-score where higher numbers mean the image has more features the model links to malignant lesions. A score of 0.47 \
-falls in the middle range, which means the model is unsure and could go either way, so this result is not very \
-informative on its own.
-
-The two pictures are there to help show why the model scored the image this way. In the Grad-CAM picture, the \
-warmer-coloured areas are the parts of the image that most supported the model's benign prediction. In the LIME \
-picture, green areas pushed the score toward malignant and red areas pushed it toward benign. These pictures aim to \
-clarify the model's decision, but they are not perfect and can highlight areas that are not meaningful.
-
-Doctors often use the ABCDE checklist when looking at a mole or spot: Asymmetry (one half does not match the \
-other), Border (edges that are uneven, ragged or blurry), Color (more than one color or uneven shades), Diameter \
-(larger than about 6 millimeters), and Evolving (any change in size, shape, color or symptoms over time). The model \
-does not measure these directly, so you can use the list yourself alongside the result. If a spot matches any of \
-them, it is worth having a dermatologist look at it.
-
-This application is not a medical diagnostic tool and it is not perfect. It is meant to support early detection and \
-better health decisions, and it is not a substitute for evaluation by a dermatologist. If you have any concern about \
-a skin lesion, please follow up with a dermatologist."""
+Style: calm, kind, plain language at about an 8th grade reading level. Exactly 2 short paragraphs: the result, then \
+the disclaimer. No markdown, lists, or headings. Talk about "the model" and "the result"; do not call anything a \
+"prototype generated" item. Write fresh wording each time; vary your sentence structure and openings. You may \
+lightly acknowledge the age, sex, or lesion location if it is relevant (say the age as digits, e.g. 80-year-old), but \
+never use them to suggest a diagnosis."""
 
 
 def prompt_facts(facts):
@@ -93,7 +84,7 @@ def prompt_facts(facts):
 
 def build_prompt(facts):
     return ("Facts about this one result (JSON):\n" + json.dumps(prompt_facts(facts), indent=2) +
-            "\n\nWrite the explanation now, following the rules and the example.")
+            "\n\nWrite the explanation now, following the rules.")
 
 
 _SPELLED_NUMBER = re.compile(
@@ -121,10 +112,11 @@ def template_summary(facts):
     else:
         meaning = ("falls in the lower-risk range. The image has features the model more often associates with "
                    "benign lesions. This does not rule out a problem.")
-    first = (f"The model's score for this image is {score:.2f} on a scale from 0 to 1. This is not a percentage "
-             f"chance of cancer. The score {meaning} The model also considers the age, sex and lesion location "
-             f"you entered, although the image matters most.")
-    return "\n\n".join([first, explain_images(facts.get("gradcam_shows_support_for", "malignant")), ABCDE_NOTE,
+    first = (f"The model's score for this image is {score:.2f} on a scale from 0 to 1. This is the model's estimate "
+             f"based on the images it was trained on, not a true real-world chance of cancer, and it can be wrong "
+             f"even when it seems decisive. The score {meaning} The model also considers the age, sex and lesion "
+             f"location you entered, although the image matters most.")
+    return "\n\n".join([first, explain_images(facts.get("gradcam_shows_support_for", "malignant"), tier), ABCDE_NOTE,
                       DISCLAIMER])
 
 
@@ -135,13 +127,18 @@ def ensure_disclaimer(text):
     return text.rstrip() + "\n\n" + DISCLAIMER
 
 
-def ensure_abcde(text):
-    """If the AI text did not cover the ABCDE checklist, insert the standard paragraph just before the last
-    paragraph (the disclaimer)."""
-    if "asymmetry" in text.lower():
-        return text
-    parts = text.rstrip().split("\n\n")
-    return "\n\n".join(parts[:-1] + [ABCDE_NOTE, parts[-1]])
+def assemble(text, facts):
+    """Final page text: the AI's result paragraph(s), then the fixed pictures paragraph, the fixed ABCDE paragraph,
+    and the disclaimer last. The pictures and ABCDE paragraphs are fixed (vetted) text, not written by the AI, so a
+    weaker model can never garble them. If the AI wrote one anyway, its own version is kept and not duplicated."""
+    parts = ensure_disclaimer(text).rstrip().split("\n\n")
+    disclaimer, body = parts[-1], parts[:-1]
+    lowered = "\n\n".join(body).lower()
+    if "grad-cam" not in lowered:
+        body.append(explain_images(facts.get("gradcam_shows_support_for", "malignant"), facts.get("risk_tier")))
+    if "asymmetry" not in lowered:
+        body.append(ABCDE_NOTE)
+    return "\n\n".join(body + [disclaimer])
 
 
 def _why_empty(response):
@@ -159,8 +156,39 @@ def _why_empty(response):
     return "; ".join(parts) or "no details returned"
 
 
-def generate_summary(facts, api_key="", model="", timeout_s=20):
-    """Returns {"text": str, "source": "ai" | "template"}."""
+# Tried in order if the main model keeps failing with a temporary error. Edit this list to change the backups.
+FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+# Backup models are only used if the main model is overloaded or otherwise failing; each gets 2 attempts.
+_RETRY_AFTER_SECONDS = (1,)                 # one retry per model (2 attempts), so a busy model fails over quickly
+TOTAL_BUDGET_S = 20                         # stop starting new attempts after this many seconds and use the template
+_TEMPORARY = ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "500", "INTERNAL", "504", "DEADLINE", "overloaded",
+              "timed out", "timeout")
+
+
+def _is_temporary(exc):
+    """True for 'try again' errors (overloaded model, rate limit, timeout) as opposed to a bad key or model name."""
+    message = str(exc)
+    return any(marker.lower() in message.lower() for marker in _TEMPORARY)
+
+
+def _call_model(client, types, model, facts):
+    response = client.models.generate_content(
+        model=model, contents=build_prompt(facts),
+        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.7,
+                                           max_output_tokens=MAX_OUTPUT_TOKENS))
+    text = (response.text or "").strip()
+    if not text:
+        raise ValueError(f"empty response ({_why_empty(response)})")
+    ok, why = acceptable(text, facts)
+    if not ok:
+        log.warning("Rejected AI text (first 400 characters): %s", text[:400].replace("\n", " "))
+        raise ValueError(f"AI text rejected by the quality check: {why}")
+    return text
+
+
+def generate_summary(facts, api_key="", model="", timeout_s=30, fallback_models=FALLBACK_MODELS):
+    """Returns {"text": str, "source": "ai" | "template"}. Temporary errors (503 overloaded, rate limits, timeouts)
+    are retried a couple of times, then the fallback model(s) are tried, before the template is used."""
     if not api_key or not model:
         log.warning("Gemini API key or model name not set (GEMINI_API_KEY / GEMINI_MODEL); using the template summary.")
         return {"text": template_summary(facts), "source": "template"}
@@ -168,19 +196,31 @@ def generate_summary(facts, api_key="", model="", timeout_s=20):
         from google import genai
         from google.genai import types
 
+        # The SDK's timeout is in milliseconds.
         client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
-        response = client.models.generate_content(
-            model=model, contents=build_prompt(facts),
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.3,
-                                               max_output_tokens=MAX_OUTPUT_TOKENS))
-        text = (response.text or "").strip()
-        if not text:
-            raise ValueError(f"empty response ({_why_empty(response)})")
-        ok, why = acceptable(text, facts)
-        if not ok:
-            log.warning("Rejected AI text (first 400 characters): %s", text[:400].replace("\n", " "))
-            raise ValueError(f"AI text rejected by the quality check: {why}")
-        return {"text": ensure_abcde(ensure_disclaimer(text)), "source": "ai"}
-    except Exception as exc:     # network, quota, bad model name, blocked content ... never break the page
-        log.warning("Gemini summary failed (%s); using the template summary.", exc)
+    except Exception as exc:
+        log.warning("Could not start the Gemini client (%s); using the template summary.", exc)
         return {"text": template_summary(facts), "source": "template"}
+
+    models = [model] + [m for m in fallback_models if m and m != model]
+    started = time.monotonic()
+    for name in models:
+        for attempt in range(len(_RETRY_AFTER_SECONDS) + 1):
+            if time.monotonic() - started > TOTAL_BUDGET_S:
+                log.warning("Gemini summary took longer than %ss in total; using the template summary.", TOTAL_BUDGET_S)
+                return {"text": template_summary(facts), "source": "template"}
+            try:
+                text = _call_model(client, types, name, facts)
+                if name != model:
+                    log.warning("Summary written by fallback model %s.", name)
+                return {"text": assemble(text, facts), "source": "ai"}
+            except Exception as exc:     # network, quota, bad model name, blocked content ... never break the page
+                if _is_temporary(exc) and attempt < len(_RETRY_AFTER_SECONDS):
+                    log.warning("Gemini (%s) temporary error (%s); retrying in %ss.", name, exc,
+                                _RETRY_AFTER_SECONDS[attempt])
+                    time.sleep(_RETRY_AFTER_SECONDS[attempt])
+                    continue
+                log.warning("Gemini (%s) failed (%s); %s.", name, exc,
+                            "trying the next model" if name != models[-1] else "using the template summary")
+                break                     # give up on this model (permanent error, or out of retries)
+    return {"text": template_summary(facts), "source": "template"}

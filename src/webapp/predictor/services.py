@@ -7,6 +7,7 @@ llm_summary()  writes the plain-language summary (Gemini if configured, otherwis
 from django.conf import settings
 
 
+
 def analyze(image, metadata):
     """image: a PIL.Image (RGB). metadata: {"sex": str, "age": int | None, "site": str}.
 
