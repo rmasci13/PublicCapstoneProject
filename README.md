@@ -60,7 +60,7 @@ The trained model weights must be present for predictions to work.
 
 ## Models compared
 
-Linear baseline, metadata MLPs, custom CNNs, ResNet18, ResNet50, EfficientNet-B0, EfficientNet-B2 and the fusion model.
+Linear baseline, metadata MLPs, custom CNNs, ResNet18, ResNet50, EfficientNet-B0, EfficientNet-B2 and the fusion model, but used a fusion model as the metadata showed some predictive value in the MLP tests.
 
 ## Final model results
 
