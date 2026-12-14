@@ -52,7 +52,7 @@ The trained model weights must be present for predictions to work.
 | Split | Images |
 |---|---|
 | Train + validation | 25,134 (after removing 197 images with stickers) |
-| Test | 8,238 |
+| Test | 6,191 (after excluding 2,047 UNK images) |
 
 - Eight diagnoses grouped into malignant (MEL, BCC, AK, SCC) and benign (NV, BKL, VASC, DF)
 - Train/validation split grouped by lesion to prevent leakage, and stratified by diagnosis
