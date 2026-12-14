@@ -1,0 +1,34 @@
+=== ALL val (n=5026; cutoff 0.50 for recall/F2/accuracy) ===
+                             model    n   AUC  AUC_lo  AUC_hi  dAUC_vs_CNN  dAUC_lo  dAUC_hi  balanced_acc  malignant_recall  benign_recall    F2  mal_recall@spec0.80  mal_recall@spec0.85  mal_recall@spec0.90
+                          CNN only 5026 0.916   0.901   0.929          NaN      NaN      NaN         0.837             0.859          0.815 0.830                0.865                0.818                0.752
+                          MLP only 5026 0.778   0.752   0.804       -0.136   -0.161   -0.113         0.709             0.712          0.707 0.683                0.591                0.507                0.407
+     Stack (logits) - fit on train 5026 0.919   0.905   0.931        0.003    0.001    0.005         0.838             0.814          0.862 0.807                0.867                0.829                0.757
+        Stack (logits) - CV on val 5026 0.919   0.905   0.931        0.003   -0.000    0.006         0.838             0.817          0.860 0.808                0.864                0.827                0.760
+  Linear (features) - fit on train 5026 0.903   0.889   0.915       -0.013   -0.018   -0.007         0.818             0.792          0.843 0.783                0.841                0.781                0.690
+     Linear (features) - CV on val 5026 0.886   0.870   0.900       -0.030   -0.039   -0.020         0.805             0.763          0.847 0.759                0.816                0.759                0.676
+MLP head (features) - fit on train 5026 0.910   0.896   0.922       -0.006   -0.011   -0.001         0.821             0.774          0.869 0.774                0.854                0.793                0.716
+   MLP head (features) - CV on val 5026 0.902   0.887   0.915       -0.014   -0.023   -0.006         0.819             0.763          0.875 0.767                0.837                0.796                0.717
+
+=== complete metadata (n=4482; cutoff 0.50 for recall/F2/accuracy) ===
+                             model    n   AUC  balanced_acc  malignant_recall  benign_recall    F2  mal_recall@spec0.80  mal_recall@spec0.85  mal_recall@spec0.90
+                          CNN only 4482 0.908         0.827             0.858          0.796 0.831                0.857                0.800                0.732
+                          MLP only 4482 0.760         0.695             0.735          0.655 0.700                0.563                0.488                0.391
+     Stack (logits) - fit on train 4482 0.910         0.830             0.815          0.844 0.807                0.854                0.804                0.737
+        Stack (logits) - CV on val 4482 0.909         0.829             0.818          0.841 0.809                0.851                0.809                0.735
+  Linear (features) - fit on train 4482 0.894         0.810             0.794          0.826 0.786                0.828                0.743                0.669
+     Linear (features) - CV on val 4482 0.874         0.797             0.766          0.827 0.763                0.794                0.738                0.648
+MLP head (features) - fit on train 4482 0.900         0.813             0.774          0.851 0.775                0.827                0.777                0.687
+   MLP head (features) - CV on val 4482 0.891         0.811             0.767          0.856 0.770                0.825                0.772                0.681
+
+=== site unknown (n=504; cutoff 0.50 for recall/F2/accuracy) ===
+                             model   n   AUC  balanced_acc  malignant_recall  benign_recall    F2  mal_recall@spec0.80  mal_recall@spec0.85  mal_recall@spec0.90
+                          CNN only 504 0.969         0.916             0.902          0.929 0.816                0.961                0.941                0.941
+                          MLP only 504 0.750         0.509             0.020          0.998 0.024                0.314                0.314                0.314
+     Stack (logits) - fit on train 504 0.970         0.895             0.824          0.967 0.805                0.980                0.941                0.941
+        Stack (logits) - CV on val 504 0.970         0.890             0.804          0.976 0.801                0.980                0.941                0.941
+  Linear (features) - fit on train 504 0.953         0.875             0.804          0.947 0.762                0.961                0.941                0.863
+     Linear (features) - CV on val 504 0.953         0.831             0.686          0.976 0.700                0.941                0.922                0.882
+MLP head (features) - fit on train 504 0.960         0.869             0.765          0.974 0.765                0.961                0.922                0.922
+   MLP head (features) - CV on val 504 0.957         0.835             0.686          0.985 0.711                0.961                0.941                0.922
+
+dAUC_vs_CNN = AUC(model) - AUC(CNN only) with a 95% CI from resampling whole lesions; if the CI includes 0 the difference is not clearly real.

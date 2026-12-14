@@ -1,0 +1,18 @@
+{
+  "cnn_run": "C:\\Users\\Robert\\PycharmProjects\\CapstoneProject\\src\\results\\RunsOnFinalSettings\\2026-11-14_1906_M-EfficientViT_b2_Tune_binary_S-size-25134_E-50",
+  "mlp_run": "C:\\Users\\Robert\\PycharmProjects\\CapstoneProject\\src\\results\\RunsOnFinalSettings\\2026-11-07_2126_M-ComplexMLP_binary_S-size-25134_E-50",
+  "cnn_model": "EfficientViT_b2_Tune",
+  "mlp_model": "ComplexMLP",
+  "heads": [
+    "stack",
+    "linear",
+    "mlp"
+  ],
+  "cutoff": 0.5,
+  "n_boot": 500,
+  "primary": "Stack (logits) - fit on train",
+  "n_val": 5026,
+  "n_train": 20108,
+  "cnn_auc_train": 0.9585451842676014,
+  "cnn_auc_val": 0.9158750098405691
+}
